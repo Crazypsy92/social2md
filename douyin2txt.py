@@ -198,14 +198,27 @@ def extract_audio(video: Path) -> Path:
 
 
 _MODEL = None
+_PIPE = None
 
 def get_model(size: str):
     global _MODEL
     if _MODEL is None:
         from faster_whisper import WhisperModel
-        print(f'🧠 加载 faster-whisper 模型：{size} (cpu/int8)')
-        _MODEL = WhisperModel(size, device='cpu', compute_type='int8', cpu_threads=8)
+        # size 既可以是内置模型名，也可以是本地模型目录（离线自备的 large-v3 等）
+        ref = str(Path(size).resolve()) if Path(size).is_dir() else size
+        print(f'🧠 加载 faster-whisper 模型：{ref} (cpu/int8)')
+        _MODEL = WhisperModel(ref, device='cpu', compute_type='int8', cpu_threads=8)
     return _MODEL
+
+
+def get_pipeline(size: str):
+    """批量推理管线：长口播按 VAD 切片成 batch，CPU 上比逐段解码快数倍。"""
+    global _PIPE
+    model = get_model(size)
+    if _PIPE is None:
+        from faster_whisper import BatchedInferencePipeline
+        _PIPE = BatchedInferencePipeline(model)
+    return _PIPE
 
 
 # ── 文本整理：繁转简 + 标点 + 按停顿分段 ───────────────────
@@ -309,10 +322,11 @@ def format_transcript(segments: list[tuple[float, float, str]]) -> str:
 
 def transcribe(wav: Path, model_size: str, language: str) -> tuple[list[tuple[float, float, str]], dict]:
     """返回 ([(start, end, text), ...], 质量指标)。时间戳用于判断停顿，指标用于筛可疑转录。"""
-    model = get_model(model_size)
-    segs, _ = model.transcribe(
+    pipe = get_pipeline(model_size)
+    segs, _ = pipe.transcribe(
         str(wav), language=language,
         beam_size=int(os.environ.get('DY_BEAM', '5')),
+        batch_size=int(os.environ.get('DY_BATCH', '8')),
         vad_filter=True,
         initial_prompt='以下是普通话口播，请输出简体中文，并带上逗号、句号等标点符号。',
     )
@@ -552,8 +566,8 @@ def main():
     ap.add_argument('--out-dir',
                     help='最终 md 输出目录，默认 <工程>/output/<博主名>')
     ap.add_argument('--model', default='small',
-                    choices=['tiny', 'base', 'small', 'medium', 'large-v3'],
-                    help='ASR 模型大小，默认 small')
+                    help='ASR 模型大小（tiny/base/small/medium/large-v3），'
+                         '也可传本地模型目录路径，默认 small')
     ap.add_argument('--language', default='zh', help='转录语言，默认 zh')
     ap.add_argument('--skip-download', action='store_true', help='跳过 f2 下载，只转已下好的视频')
     ap.add_argument('--delete-video', action='store_true',
