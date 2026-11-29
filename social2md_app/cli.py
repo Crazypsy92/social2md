@@ -310,9 +310,17 @@ async def run_cloud(args: argparse.Namespace) -> int:
         }
 
         try:
-            sec_user_id = await SecUserIdFetcher.get_sec_user_id(
-                args.url, proxies=kwargs["proxies"]
-            )
+            # 兼容不同 f2 版本：新版 get_sec_user_id 可能已不再接收 proxies 参数
+            import inspect
+
+            if "proxies" in inspect.signature(
+                SecUserIdFetcher.get_sec_user_id
+            ).parameters:
+                sec_user_id = await SecUserIdFetcher.get_sec_user_id(
+                    args.url, proxies=kwargs["proxies"]
+                )
+            else:
+                sec_user_id = await SecUserIdFetcher.get_sec_user_id(args.url)
             handler = DouyinHandler(kwargs)
             async with AsyncUserDB("douyin_users.db") as user_db:
                 user_path = await handler.get_or_add_user_data(
