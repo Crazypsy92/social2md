@@ -11,7 +11,11 @@ import tempfile
 import uuid
 from pathlib import Path
 
-VIDEO_EXTS = {'.mp4', '.mkv', '.mov', '.webm', '.flv', '.avi', '.m4v', '.ts'}
+VIDEO_EXTS = {
+    '.mp4', '.mkv', '.mov', '.webm', '.flv', '.avi', '.m4v', '.ts',
+    # 纯音频输入（云端只做 ASR 时可先本地抽音频再上传，省流量）
+    '.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus',
+}
 
 # 工程根目录（本脚本所在目录），默认输出/临时目录都放这里
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
