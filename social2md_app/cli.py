@@ -310,9 +310,7 @@ async def run_cloud(args: argparse.Namespace) -> int:
         }
 
         try:
-            sec_user_id = await SecUserIdFetcher.get_sec_user_id(
-                args.url, proxies=kwargs["proxies"]
-            )
+            sec_user_id = await SecUserIdFetcher.get_sec_user_id(args.url)
             handler = DouyinHandler(kwargs)
             async with AsyncUserDB("douyin_users.db") as user_db:
                 user_path = await handler.get_or_add_user_data(
