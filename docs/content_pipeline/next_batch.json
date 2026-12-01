@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "pipeline_version": "0.1.1",
+  "updated_at": "2026-11-22T13:38:48+00:00",
+  "ordinary_limit": 3,
+  "ordinary_batch": [
+    {
+      "platform": "bilibili",
+      "content_id": "BV1hxsE6vEMa",
+      "creator": "硬件何工",
+      "title": "AI时代，一个硬件工程师的真实焦虑",
+      "archive_path": "硬件何工/AI时代，一个硬件工程师的真实焦虑.md",
+      "source_sha256": "05a098f7cb4a31ad916c9e0156a64a595e5a31d22db582470df3f2e12e3d831e",
+      "character_count": 2324,
+      "candidate_count": 0,
+      "status": "QUEUED"
+    }
+  ],
+  "long_documents_separate": [],
+  "skipped": [
+    {
+      "content_id": "BV1tqsF65Eks",
+      "status": "REVIEW_REQUIRED",
+      "reason": "已存在当前源哈希对应的加工结果"
+    },
+    {
+      "content_id": "BV1gR7k6EEGq",
+      "status": "REVIEW_REQUIRED",
+      "reason": "已存在当前源哈希对应的加工结果"
+    }
+  ]
+}
