@@ -20,6 +20,7 @@ from typing import Any
 
 VERSION = "0.1.1"
 ID_RE = re.compile(r"https?://(?:www\.)?bilibili\.com/video/([A-Za-z0-9_-]+)")
+DOUYIN_RE = re.compile(r"https?://(?:www\.)?douyin\.com/(?:video|note)/(\d+)")
 ORAL_HEADING = "## 口播转录"
 REPEAT_RE = re.compile(r"(?P<phrase>[\u3400-\u9fffA-Za-z0-9]{8,32})(?:[，,。；;、\s]{0,6})(?P=phrase)")
 BAD_FILENAME = str.maketrans({"/": "／", "\\": "＼", ":": "：", "*": "＊", "?": "？", '"': "＂", "<": "＜", ">": "＞", "|": "｜"})
@@ -76,8 +77,20 @@ def parse_document(path: Path, archive_root: Path) -> dict[str, Any]:
     raw = path.read_bytes()
     text = raw.decode("utf-8")
     title = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), path.stem)
+    rel = path.resolve().relative_to(archive_root.resolve()).as_posix()
     source = ID_RE.search(text)
-    if not source:
+    douyin = DOUYIN_RE.search(text)
+    if source:
+        platform, content_id = "bilibili", source.group(1)
+        source_url = f"https://www.bilibili.com/video/{content_id}"
+    elif douyin:
+        platform, content_id = "douyin", douyin.group(1)
+        source_url = f"https://www.douyin.com/video/{content_id}"
+    elif "douyin" in Path(rel).parts:
+        # 抖音归档文件名通常不含作品 ID，用相对路径哈希作为稳定去重键
+        platform, content_id = "douyin", hashlib.sha256(rel.encode("utf-8")).hexdigest()[:16]
+        source_url = ""
+    else:
         raise ValueError("找不到 Bilibili BV 作品链接")
     oral_start = text.find(ORAL_HEADING)
     if oral_start < 0:
@@ -87,10 +100,9 @@ def parse_document(path: Path, archive_root: Path) -> dict[str, Any]:
         body_start += 1
     next_heading = re.search(r"\n## \S", text[body_start:])
     body_end = body_start + next_heading.start() if next_heading else len(text)
-    rel = path.resolve().relative_to(archive_root.resolve()).as_posix()
     return {
-        "platform": "bilibili", "content_id": source.group(1), "title": title,
-        "creator": path.parent.name, "source_url": f"https://www.bilibili.com/video/{source.group(1)}",
+        "platform": platform, "content_id": content_id, "title": title,
+        "creator": path.parent.name, "source_url": source_url,
         "archive_path": rel, "raw_bytes": raw, "raw_text": text,
         "source_sha256": sha256(raw), "oral_start": body_start, "oral_end": body_end,
         "oral_text": text[body_start:body_end], "character_count": len(text[body_start:body_end]),
@@ -137,7 +149,22 @@ def detect_candidates(oral_text: str, terms: list[dict[str, Any]]) -> list[dict[
 
 
 def inventory_archive(archive_root: Path, terms: list[dict[str, Any]], prior: dict[str, Any] | None = None) -> dict[str, Any]:
-    prior_items = {x["key"]: x for x in (prior or {}).get("items", [])}
+    # 同一作品可能有多个分 P 文件（如 BV 相同），旧记录必须按归档路径逐条对齐，
+    # 否则字典按键覆盖会把其他分 P 误判为 SOURCE_CHANGED。
+    prior_by_key: dict[str, list[dict[str, Any]]] = {}
+    for x in (prior or {}).get("items", []):
+        prior_by_key.setdefault(x.get("key"), []).append(x)
+
+    def match_prior(key: str, archive_path: str) -> dict[str, Any]:
+        candidates = prior_by_key.get(key, [])
+        if len(candidates) <= 1:
+            return candidates[0] if candidates else {}
+        for candidate in candidates:
+            saved = candidate.get("archive_path") or ""
+            if saved and (archive_path.endswith(saved) or saved.endswith(archive_path)):
+                return candidate
+        return {}
+
     items = []
     for path in sorted(archive_root.rglob("*.md"), key=lambda p: p.as_posix().casefold()):
         if path.name.startswith("_") or path.name in {"README.md"}:
@@ -145,15 +172,15 @@ def inventory_archive(archive_root: Path, terms: list[dict[str, Any]], prior: di
         try:
             doc = parse_document(path, archive_root)
             hits = detect_candidates(doc["oral_text"], terms)
-            key = f"bilibili:{doc['content_id']}"
-            old = prior_items.get(key, {})
+            key = f"{doc['platform']}:{doc['content_id']}"
+            old = match_prior(key, doc["archive_path"])
             status = "CANDIDATES_FOUND" if hits else "QUEUED"
             if old.get("source_sha256") == doc["source_sha256"] and old.get("status") in {"COMPLETED", "REVIEW_REQUIRED"}:
                 status = old["status"]
             elif old.get("source_sha256") and old.get("source_sha256") != doc["source_sha256"]:
                 status = "SOURCE_CHANGED"
             items.append({
-                "key": key, "platform": "bilibili", "content_id": doc["content_id"],
+                "key": key, "platform": doc["platform"], "content_id": doc["content_id"],
                 "creator": doc["creator"], "title": doc["title"], "archive_path": doc["archive_path"],
                 "source_sha256": doc["source_sha256"], "character_count": doc["character_count"],
                 "long_document": doc["character_count"] >= 10000, "candidate_count": len(hits),
@@ -566,7 +593,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Social2MD 归档文本的保守校订与 Obsidian 笔记试验")
     subs = parser.add_subparsers(dest="command", required=True)
     scan = subs.add_parser("scan", help="确定性扫描归档并更新候选进度清单")
-    scan.add_argument("--archive-root", default="docs/archives/bilibili")
+    scan.add_argument("--archive-root", default="docs/archives", help="归档根目录，默认扫描 docs/archives 下的全部平台")
     scan.add_argument("--pipeline-root", default="docs/content_pipeline")
     scan.add_argument("--terms", default="docs/asr_terms.example.json")
     scan.set_defaults(func=scan_command)
