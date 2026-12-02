@@ -1,6 +1,8 @@
 # Social2MD 归档内容加工试验
 
-本试验把 GitHub 工作区内已有的 Bilibili Markdown 归档作为只读输入，生成独立的 ASR 校订阅读版、差异记录、Obsidian 笔记和处理清单。原归档文件、视频以及 Social2MD 采集 SQLite 均不写入。
+本试验把 GitHub 工作区内已有的 Bilibili / 抖音 Markdown 归档作为只读输入，生成独立的 ASR 校订阅读版、差异记录、Obsidian 笔记和处理清单。原归档文件、视频以及 Social2MD 采集 SQLite 均不写入。
+
+抖音归档放在 `docs/archives/douyin/<作者>/`。归档文件名不含抖音作品 ID 时，去重键使用归档相对路径的 SHA-256 前 16 位；若正文含 `douyin.com/video/<ID>` 链接则优先使用该作品 ID。
 
 ## 规范来源与加工边界
 

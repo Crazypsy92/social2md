@@ -93,7 +93,7 @@ python social2md.py --document-dir "documents/inbox" -b "文档归档"
 | `-b, --blogger` | 作者或任务目录名称 | 未分类 |
 | `--batch-size` | Douyin 每批元数据数 | 30 |
 | `--max-items` | 本次最多处理数量，0 为不限 | 0 |
-| `--model` | Whisper 模型 | small |
+| `--model` | Whisper 模型 | large-v3 |
 | `--language` | 转录语言 | zh |
 | `--ocr` | 使用视频帧 OCR 替代 ASR | 关闭 |
 | `--frame-interval` | OCR / 抽帧间隔秒数 | 3 |
