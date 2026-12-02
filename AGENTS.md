@@ -80,4 +80,5 @@ python social2md.py --input-dir /tmp/social2md-empty --dry-run
 - 文档正文使用中文。
 - 文档统一放在 `docs/`。
 - 测试命名为 `tests/test_<module_or_behavior>.py`。
-- 不提交 Cookie、数据库、媒体、模型、运行日志和输出目录。
+- 不提交 Cookie、媒体、模型、运行日志。
+- `output/` 与 `state/` 作为成品仓库提交：`output/` 存放转录成品 md，`state/` 存放统一断点状态库（SQLite），便于跨机器 clone 后直接复用已处理记录，无需重扫。
