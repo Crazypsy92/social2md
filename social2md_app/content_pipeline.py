@@ -7,7 +7,6 @@ separate review and Obsidian copies. It does not infer audio truth from text.
 from __future__ import annotations
 
 import argparse
-import fcntl
 import hashlib
 import json
 import re
@@ -17,6 +16,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from .filelock import lock_exclusive
 
 VERSION = "0.1.1"
 ID_RE = re.compile(r"https?://(?:www\.)?bilibili\.com/video/([A-Za-z0-9_-]+)")
@@ -308,7 +309,7 @@ def process_samples(archive_root: Path, pipeline_root: Path, sample_config: Path
     lock_path = Path(tempfile.gettempdir()) / f"social2md-content-{lock_id}.lock"
     with lock_path.open("a") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_exclusive(lock)
         except BlockingIOError as exc:
             raise RuntimeError("内容加工任务已在运行；本轮退出且未覆盖文件。") from exc
         config = read_json(sample_config)
@@ -425,7 +426,7 @@ def scan_command(args: argparse.Namespace) -> int:
     pipeline.mkdir(parents=True, exist_ok=True)
     with lock_path.open("a") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_exclusive(lock)
         except BlockingIOError:
             print("内容加工任务已在运行；本轮退出。", file=sys.stderr)
             return 2
@@ -468,7 +469,7 @@ def plan_command(args: argparse.Namespace) -> int:
     lock_path = Path(tempfile.gettempdir()) / f"social2md-content-{lock_id}.lock"
     with lock_path.open("a") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_exclusive(lock)
         except BlockingIOError:
             print("内容加工任务已在运行；计划未更新。", file=sys.stderr)
             return 2
@@ -535,7 +536,7 @@ def publish_command(args: argparse.Namespace) -> int:
     lock_path = Path(tempfile.gettempdir()) / f"social2md-content-{lock_id}.lock"
     with lock_path.open("a") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_exclusive(lock)
         except BlockingIOError:
             print("内容加工任务正在写入；拒绝推送。", file=sys.stderr)
             return 2

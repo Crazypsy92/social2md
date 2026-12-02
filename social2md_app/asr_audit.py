@@ -7,7 +7,10 @@ import json
 import os
 from pathlib import Path
 import re
-import resource
+try:
+    import resource
+except ImportError:  # Windows 没有 resource 模块
+    resource = None
 import subprocess
 import sys
 import time
@@ -18,6 +21,40 @@ def normalized(text):
     return "".join(
         c.lower() for c in unicodedata.normalize("NFKC", text) if c.isalnum()
     )
+
+
+def _peak_rss_kib() -> int:
+    """返回进程峰值内存（KiB）；Windows 用 Win32 API 近似。"""
+    if resource is not None:
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        counters = ProcessMemoryCounters()
+        counters.cb = ctypes.sizeof(counters)
+        ctypes.windll.psapi.GetProcessMemoryInfo(
+            ctypes.windll.kernel32.GetCurrentProcess(),
+            ctypes.byref(counters),
+            counters.cb,
+        )
+        return int(counters.PeakWorkingSetSize // 1024)
+    except Exception:
+        return 0
 
 
 def detect_issues(text, terms=()):
@@ -189,7 +226,7 @@ def worker(request_path, output_path):
         "engine": engine,
         "version": version(package),
         "seconds": time.monotonic() - started,
-        "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "peak_rss_kib": _peak_rss_kib(),
         "parameters": {
             "device": "cpu",
             "terms": request["terms"],

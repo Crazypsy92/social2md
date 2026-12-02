@@ -48,7 +48,8 @@ class StorageGuard:
         self.min_free_bytes = int(min_free_bytes)
         self.poll_seconds = float(poll_seconds)
         self._disk_usage = disk_usage_fn or shutil.disk_usage
-        self._statvfs = statvfs_fn or os.statvfs
+        # Windows 没有 os.statvfs，此时跳过 inode 检查
+        self._statvfs = statvfs_fn or getattr(os, "statvfs", None)
 
     @staticmethod
     def _existing_path(path: Path) -> Path:
@@ -78,6 +79,8 @@ class StorageGuard:
 
                 inode_percent = None
                 try:
+                    if self._statvfs is None:
+                        raise NotImplementedError
                     inode = self._statvfs(path)
                     if inode.f_files:
                         inode_used = max(0, inode.f_files - inode.f_ffree)

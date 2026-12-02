@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -9,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from .bilibili import BilibiliAdapter, access_error, canonical_url
+from .filelock import lock_exclusive
 from .state import TaskState
 from .storage import StorageGuard, StorageLimitExceeded
 
@@ -60,7 +60,7 @@ def run_bilibili(args) -> int:
     # 同一来源禁止两个任务同时改写状态和媒体。
     with (state_dir / f"bilibili_{source_key}.lock").open("a") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_exclusive(lock)
         except BlockingIOError:
             print("该 Bilibili 来源已有任务运行，请等待现有任务结束。")
             return 2

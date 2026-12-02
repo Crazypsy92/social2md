@@ -200,8 +200,8 @@ def _make_parser() -> argparse.ArgumentParser:
     parser.add_argument("--resume-percent", type=float, default=90.0, help="磁盘恢复阈值")
     parser.add_argument("--min-free-gib", type=float, default=1.0, help="最低可用空间")
     parser.add_argument("--poll-seconds", type=float, default=2.0, help="下载期间磁盘检查间隔")
-    parser.add_argument("--model", default="small",
-                        help="ASR 模型（tiny/base/small/medium/large-v3），也可传本地模型目录路径")
+    parser.add_argument("--model", default="large-v3",
+                        help="ASR 模型（tiny/base/small/medium/large-v3），默认 large-v3，也可传本地模型目录路径")
     parser.add_argument("--language", default="zh")
     parser.add_argument("--ocr", action="store_true", help="使用视频帧 OCR 替代语音转录")
     parser.add_argument("--frame-interval", type=float, default=3.0)
