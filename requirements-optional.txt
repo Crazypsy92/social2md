@@ -1,5 +1,6 @@
 # 可选依赖：只在用 OCR 模式或 --document-dir 文档输入模式 时安装
 easyocr>=1.7
+rapidocr-onnxruntime>=1.4
 opencv-python>=4.8
 markitdown>=0.1.9
 # ASR-01 独立实验环境依赖见 requirements-asr-audit.txt。

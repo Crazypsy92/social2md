@@ -95,7 +95,7 @@ def is_valid_markdown(path: Path) -> bool:
         return False
     if "（未识别到内容）" in content:
         return False
-    for marker in ("## 口播转录", "## 画面文字"):
+    for marker in ("## 口播转录", "## 画面文字", "## 正文"):
         if marker in content:
             body = content.split(marker, 1)[1].strip()
             return bool(body and len(body) >= 2)
@@ -184,7 +184,7 @@ def _make_parser() -> argparse.ArgumentParser:
         description="Social2MD：统一的社交内容采集、媒体处理与 Markdown 归档流水线"
     )
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("-u", "--url", help="抖音主页、Bilibili 空间或 BV/av 视频链接")
+    source.add_argument("-u", "--url", help="抖音主页、Bilibili 空间/视频或小红书主页/笔记链接")
     source.add_argument("--input-dir", type=Path, help="待处理视频目录；使用相同队列、状态和安全规则")
     source.add_argument("--document-dir", type=Path, help="待转换文档目录；源文档始终保留")
 
@@ -882,9 +882,13 @@ def main() -> int:
     try:
         if args.url:
             from urllib.parse import urlparse
-            if urlparse(args.url).hostname in {"space.bilibili.com", "www.bilibili.com", "bilibili.com"}:
+            host = urlparse(args.url).hostname
+            if host in {"space.bilibili.com", "www.bilibili.com", "bilibili.com"}:
                 from .bilibili_runner import run_bilibili
                 return run_bilibili(args)
+            if host in {"www.xiaohongshu.com", "xiaohongshu.com"}:
+                from .xiaohongshu_runner import run_xiaohongshu
+                return run_xiaohongshu(args)
             return asyncio.run(run_cloud(args))
         if args.input_dir:
             return run_video_directory(args)

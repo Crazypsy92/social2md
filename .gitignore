@@ -9,6 +9,9 @@ venv/
 douyin_cookie.yaml
 douyin_cookie_*.yaml
 !douyin_cookie.example.yaml
+xhs_cookie.txt
+xhs_cookie_*.txt
+!xhs_cookie.example.txt
 .env
 .mcp.json
 feishu_cookie.txt

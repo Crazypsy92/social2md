@@ -1,0 +1,4 @@
+# 将已登录小红书网页版的 Cookie 字符串粘贴到 xhs_cookie.txt（不要提交真实 Cookie）
+# 获取方式：浏览器打开 https://www.xiaohongshu.com 并登录 -> F12 -> Network -> 任意请求 -> Request Headers -> Cookie
+# 至少需要包含 web_session 和 a1 字段
+a1=your_a1_here; web_session=your_web_session_here
