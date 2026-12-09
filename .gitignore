@@ -33,6 +33,11 @@ test_markitdown/
 release/
 D:*/
 dxdiag_output.txt
+# 文件锁残留，不入库
+*.lock
+
+# 本地草稿/待处理目录（测试输出、未归档素材），不随仓库发布
+处理/
 
 # 本地个人/Agent 配置，不随项目发布
 .claude/
