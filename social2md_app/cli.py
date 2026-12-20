@@ -861,7 +861,109 @@ def run_document_directory(args: argparse.Namespace) -> int:
     return 0
 
 
+def _queue_path(args: argparse.Namespace, project_root: Path) -> Path:
+    state_dir = _project_path(args.state_dir, project_root / "state")
+    state_dir.mkdir(parents=True, exist_ok=True)
+    return state_dir / "up_queue.yaml"
+
+
+def run_queue_command(args: argparse.Namespace) -> int:
+    """多平台链接队列管理与调度。"""
+    from . import queue as queue_mod
+
+    project_root = Path(__file__).resolve().parents[1]
+    queue_path = _queue_path(args, project_root)
+
+    if args.queue_action == "add":
+        try:
+            entry = queue_mod.add_entry(queue_path, args.url, args.blogger, args.note or "")
+        except (ValueError, RuntimeError) as exc:
+            print(f"添加失败：{exc}")
+            return 2
+        print(f"已加入队列：{entry.blogger}  {entry.url}")
+        return 0
+
+    if args.queue_action == "list":
+        print(f"队列文件：{queue_path}")
+        print(queue_mod.format_listing(queue_mod.load_entries(queue_path)))
+        return 0
+
+    if args.queue_action in {"remove", "toggle", "move"}:
+        try:
+            if args.queue_action == "remove":
+                removed = queue_mod.remove_entry(queue_path, args.index)
+                print(f"已删除第 {args.index} 条：{removed.blogger}  {removed.url}")
+            elif args.queue_action == "toggle":
+                entry = queue_mod.toggle_entry(queue_path, args.index)
+                state = "启用" if entry.enabled else "禁用"
+                print(f"第 {args.index} 条已{state}：{entry.blogger}  {entry.url}")
+            else:  # move
+                entries = queue_mod.move_entry(queue_path, args.index, args.new_position)
+                print(f"已调整顺序，当前队列：")
+                print(queue_mod.format_listing(entries))
+        except (IndexError, ValueError, RuntimeError) as exc:
+            print(f"操作失败：{exc}")
+            return 2
+        return 0
+
+    if args.queue_action == "run":
+        return _run_queue_entries(args, queue_path, project_root)
+
+    print(f"未知 queue 子命令：{args.queue_action}")
+    return 2
+
+
+def _run_queue_entries(args: argparse.Namespace, queue_path: Path, project_root: Path) -> int:
+    """按队列顺序逐个跑 enabled 链接，复用现有平台 runner。"""
+    from . import queue as queue_mod
+
+    entries = queue_mod.load_entries(queue_path)
+    enabled = [e for e in entries if e.enabled]
+    if not enabled:
+        print("没有启用的队列条目。使用 `queue list` 查看，`queue toggle <序号>` 启用。")
+        return 0
+
+    print(f"队列共 {len(entries)} 条，启用 {len(enabled)} 条，开始按顺序处理。")
+    failures: list[tuple[str, int]] = []
+    for position, entry in enumerate(enabled, start=1):
+        print(f"\n=== [{position}/{len(enabled)}] {entry.blogger}  {entry.url} ===")
+        item_args = argparse.Namespace(**vars(args))
+        item_args.url = entry.url
+        item_args.blogger = entry.blogger
+        exit_code = _dispatch_url(item_args)
+        if exit_code != 0:
+            failures.append((entry.url, exit_code))
+            print(f"=== 该条目退出码 {exit_code}，继续下一条 ===\n")
+        else:
+            print(f"=== 该条目完成 ===\n")
+
+    print(f"队列处理结束：成功 {len(enabled) - len(failures)}，失败 {len(failures)}")
+    for url, code in failures:
+        print(f"  失败（exit={code}）：{url}")
+    return 0 if not failures else 1
+
+
+def _dispatch_url(args: argparse.Namespace) -> int:
+    """按 URL 域名分发到对应平台 runner，供 queue run 复用。"""
+    from urllib.parse import urlparse
+
+    host = urlparse(args.url).hostname or ""
+    if host in {"space.bilibili.com", "www.bilibili.com", "bilibili.com"}:
+        from .bilibili_runner import run_bilibili
+        return run_bilibili(args)
+    if host in {"www.xiaohongshu.com", "xiaohongshu.com", "xhslink.com"}:
+        from .xiaohongshu_runner import run_xiaohongshu
+        return run_xiaohongshu(args)
+    return asyncio.run(run_cloud(args))
+
+
 def main() -> int:
+    # 队列子命令独立于源参数互斥组；argv 第一项为 queue 时走单独 parser。
+    import sys
+
+    if len(sys.argv) >= 2 and sys.argv[1] == "queue":
+        return _main_queue(sys.argv[2:])
+
     parser = _make_parser()
     args = parser.parse_args()
     if args.batch_size < 1 or args.batch_size > 50:
@@ -881,21 +983,44 @@ def main() -> int:
         return run_audit(args)
     try:
         if args.url:
-            from urllib.parse import urlparse
-            host = urlparse(args.url).hostname
-            if host in {"space.bilibili.com", "www.bilibili.com", "bilibili.com"}:
-                from .bilibili_runner import run_bilibili
-                return run_bilibili(args)
-            if host in {"www.xiaohongshu.com", "xiaohongshu.com"}:
-                from .xiaohongshu_runner import run_xiaohongshu
-                return run_xiaohongshu(args)
-            return asyncio.run(run_cloud(args))
+            return _dispatch_url(args)
         if args.input_dir:
             return run_video_directory(args)
         return run_document_directory(args)
     except KeyboardInterrupt:
         print("收到中断信号；任务状态已保存。")
         return 130
+
+
+def _main_queue(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="social2md.py queue",
+        description="多平台链接队列管理：add / list / remove / move / toggle / run",
+    )
+    parser.add_argument("--state-dir", default="state", help="统一断点状态目录")
+    sub = parser.add_subparsers(dest="queue_action", required=True)
+
+    p_add = sub.add_parser("add", help="追加链接到队列末尾")
+    p_add.add_argument("url", help="Douyin 主页 / Bilibili 空间或视频 / 小红书链接")
+    p_add.add_argument("-b", "--blogger", default="未分类", help="博主或任务名称")
+    p_add.add_argument("--note", default="", help="可选备注")
+
+    sub.add_parser("list", help="列出队列")
+
+    p_remove = sub.add_parser("remove", help="按 1-based 序号删除")
+    p_remove.add_argument("index", type=int)
+
+    p_toggle = sub.add_parser("toggle", help="按 1-based 序号启用/禁用")
+    p_toggle.add_argument("index", type=int)
+
+    p_move = sub.add_parser("move", help="把条目移到新位置（均为 1-based）")
+    p_move.add_argument("index", type=int)
+    p_move.add_argument("new_position", type=int)
+
+    sub.add_parser("run", help="按顺序跑所有 enabled 条目")
+
+    args = parser.parse_args(argv)
+    return run_queue_command(args)
 
 
 if __name__ == "__main__":

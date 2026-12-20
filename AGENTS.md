@@ -27,6 +27,9 @@ python social2md.py --help
 - `--input-dir`：已有视频目录，复用同一媒体处理队列。
 - `--document-dir`：文档目录，使用同一状态与磁盘保护机制；源文档永不删除。
 
+多平台链接队列（可选）：`python social2md.py queue {add,list,remove,move,toggle,run}`，
+队列文件默认 `state/up_queue.yaml`，所有平台链接都能入队，`queue run` 按顺序逐个跑 enabled 条目。
+
 不要恢复旧的 `douyin2txt.py`、`cloud_runner.py`、`video2txt.py`、`doc2md.py` 独立入口。
 
 ## 模块职责
@@ -34,7 +37,8 @@ python social2md.py --help
 | 路径 | 职责 |
 |---|---|
 | `social2md.py` | 唯一 CLI 启动入口 |
-| `social2md_app/cli.py` | 统一调度、Douyin 采集、视频目录与文档目录处理 |
+| `social2md_app/cli.py` | 统一调度、Douyin 采集、视频目录与文档目录处理、queue 子命令分发 |
+| `social2md_app/queue.py` | 多平台链接队列文件读写（YAML）、增删改排序与启用切换 |
 | `social2md_app/bilibili.py` | Bilibili URL、分页元数据、逐个媒体下载 |
 | `social2md_app/bilibili_runner.py` | Bilibili 队列调度，复用公共媒体任务处理 |
 | `social2md_app/video.py` | 视频校验、ASR、视频帧 OCR、文本规范化、Markdown 写入 |
