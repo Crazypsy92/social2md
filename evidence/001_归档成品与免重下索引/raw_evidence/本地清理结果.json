@@ -1,0 +1,18 @@
+{
+  "deleted_archived_files": 3656,
+  "freed_bytes": 98221662,
+  "remaining_files": 283,
+  "remaining_bytes": 4355973,
+  "remaining_by_blogger": {
+    "朝阳不吐不快 - 副本": 60,
+    "爱看戏的柏拉图": 54,
+    "范不慌": 11,
+    "这蜘蛛也太乐观了吧": 158
+  },
+  "remaining_categories": {
+    "active_queue": 54,
+    "not_uploaded_work_or_backup": 229
+  },
+  "new_archived_files_missing_on_remote": [],
+  "policy": "Only files whose same relative path exists on GitHub main were removed; the 205 newly archived files were verified first. Active task and never-uploaded drafts/backups were retained."
+}
