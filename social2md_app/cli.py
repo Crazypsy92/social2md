@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from .archive import is_archived_completed, scan_archive
 from .state import TaskState
 from .video import (
     HIGH_COMPRESSION,
@@ -359,6 +360,13 @@ async def run_cloud(args: argparse.Namespace) -> int:
 
                         aweme_id = str(item.get("aweme_id") or "")
                         if not aweme_id:
+                            continue
+
+                        if not args.force and is_archived_completed(
+                            project_root, "douyin", aweme_id
+                        ):
+                            processed_this_run += 1
+                            batch_progress += 1
                             continue
 
                         record = state.get_work(aweme_id)
@@ -963,6 +971,8 @@ def main() -> int:
 
     if len(sys.argv) >= 2 and sys.argv[1] == "queue":
         return _main_queue(sys.argv[2:])
+    if len(sys.argv) >= 2 and sys.argv[1] == "archive":
+        return _main_archive(sys.argv[2:])
 
     parser = _make_parser()
     args = parser.parse_args()
@@ -990,6 +1000,27 @@ def main() -> int:
     except KeyboardInterrupt:
         print("收到中断信号；任务状态已保存。")
         return 130
+
+
+def _main_archive(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="social2md.py archive",
+        description="归档索引：从 output/ 与 SQLite 状态扫描可移植的已完成作品索引",
+    )
+    sub = parser.add_subparsers(dest="archive_action", required=True)
+    p_scan = sub.add_parser("scan", help="扫描并写入 state/archive_index.json")
+    p_scan.add_argument("--state-dir", default="state", help="待扫描的统一断点状态目录")
+    options = parser.parse_args(argv)
+    if options.archive_action == "scan":
+        project_root = Path(__file__).resolve().parents[1]
+        state_dir = _project_path(options.state_dir, project_root / "state")
+        payload = scan_archive(project_root, state_dir=state_dir)
+        print(
+            f"归档索引已更新：{payload['count']} 条已完成作品 -> "
+            "state/archive_index.json（已校验 Markdown 哈希）"
+        )
+        return 0
+    return 2
 
 
 def _main_queue(argv: list[str]) -> int:

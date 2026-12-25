@@ -7,6 +7,7 @@ import re
 import tempfile
 from pathlib import Path
 
+from .archive import is_archived_completed
 from .bilibili import BilibiliAdapter, access_error, canonical_url
 from .filelock import lock_exclusive
 from .state import TaskState
@@ -87,6 +88,7 @@ def _run_items(args, state, guard, download_dir, out_dir, export_dir, label, sou
     from .cli import _safe_name, export_markdown_checkpoint, is_valid_markdown, process_media_task
 
     adapter = BilibiliAdapter()
+    project_root = Path(__file__).resolve().parents[1]
     processed = 0
     seen = set()
     state.set_meta("scan_complete", "0")
@@ -104,6 +106,11 @@ def _run_items(args, state, guard, download_dir, out_dir, export_dir, label, sou
                     return 0
                 state.set_cursor(index)
                 state.set_meta("last_content_id", content_id)
+                if not args.force and is_archived_completed(
+                    project_root, "bilibili", content_id
+                ):
+                    processed += 1
+                    continue
                 record = state.get_work(content_id, platform="bilibili")
                 if record and not args.force:
                     source_retained = record.get("video_path") and Path(record["video_path"]).is_file()

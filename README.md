@@ -125,6 +125,16 @@ python social2md.py -u "主页链接" -b "UP主名称" \
 
 Bilibili 主页任务默认把 Markdown 写到 `output/<UP主名称>/<作品标题>_<BV号>.md`。标题便于人工查找，BV 号避免同名覆盖；SQLite 仍按 `platform + BV号` 去重。已有状态记录指向的 Markdown 若仍存在则沿用原路径，缺失时新输出使用标题格式。其他程序读取状态库的依赖、表结构和只读规则见[状态库集成说明](docs/state_db_integration.md)。云端工作目录可能是临时环境，需把需要保留的输出和状态库保存到持久存储。仓库中的人工整理归档样例统一放在 [`docs/archives/`](docs/archives/README.md)，不会作为运行时输入，也不会与 `output/` 混放。
 
+### 已完成作品的归档索引
+
+`output/` 中通过校验的 Markdown 与 `state/` 中的 SQLite 断点库可随仓库保存，作为跨机器复用的成品与状态快照。`state/archive_index.json` 是离线扫描生成的可移植索引，记录 `platform + content_id`、仓库相对路径、文件大小与 SHA-256；不保存视频、Cookie 或模型。
+
+```bash
+python social2md.py archive scan
+```
+
+各平台 runner 在下载前会同时检查 SQLite 与归档索引。索引命中时不需要本地源视频；本地若仍有 Markdown 副本，会校验其大小与 SHA-256。正确删除本地 `output/` 副本后，从仓库 clone 的干净工作区再次运行仍会识别为已完成，不会重新下载；若同名本地文件已损坏，则会重新处理。传入 `--force` 可忽略归档记录强制重做。
+
 ## 项目结构
 
 ```text

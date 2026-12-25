@@ -6,7 +6,7 @@
 
 - Social2MD 使用 Python 自带的 `sqlite3` 模块，无需安装 SQLite 服务或额外 Python 包。
 - Python 集成程序也可直接使用标准库 `sqlite3`。Node.js/TypeScript 程序需安装 SQLite 驱动（例如 `better-sqlite3` 或 `sqlite3`）；Java 程序可用 SQLite JDBC 驱动。若要在终端运行 `sqlite3` 命令，需另行安装 SQLite 命令行工具。
-- 状态目录默认为仓库的 `state/`；`--state-dir` 可指定其他目录。`.gitignore` 会排除状态文件，所以从 GitHub 新克隆仓库不会自动带上用户的状态库。
+- 状态目录默认为仓库的 `state/`；`--state-dir` 可指定其他目录。`state/` 的 SQLite 断点库快照与 `state/archive_index.json` 随仓库保存，因此 clone 后可复用已完成记录。状态库中的 `COMPLETED` 记录会把 `md_path` 规范为仓库相对路径。
 - Bilibili 任务的文件名为 `bilibili_<来源键>.sqlite3`。来源键是规范化后的主页或视频 URL 的 SHA-256 前 20 个十六进制字符。主页 URL 规范化规则见 `social2md_app/bilibili.py` 的 `canonical_url()`。
 
 ## 当前读取接口
@@ -65,6 +65,6 @@ for row in rows:
 
 状态库使用 SQLite WAL 模式。其他程序可以在 Social2MD 运行时只读查询，但不要并发写同一个数据库，也不要用普通文件复制方式在任务运行中备份单独的 `.sqlite3` 文件。可靠迁移应先停止写入，再复制数据库；或使用 SQLite 的 backup API，并同时持久化记录引用的 Markdown 和源视频。
 
-跨云环境续跑还需保留相同任务的状态库、源视频和 Markdown，并确保路径可访问。仅有 GitHub 上的程序代码、归档文档或检查点 ZIP，不包含状态库，也不能让新环境自动识别已处理作品。
+跨云环境续跑需保留状态库与 Markdown。仓库中的 `state/archive_index.json` 会把已完成作品映射到 `output/` 或 `docs/archives/` 的仓库相对路径，并记录 SHA-256；各平台 runner 下载前会查该索引，因此不需要保留本机旧绝对路径或源视频。`REVIEW_REQUIRED` 不会写入归档索引，仍按原策略需要人工复核或 `--retry-review`。提交前可运行 `python social2md.py archive scan` 离线重建索引。
 
 本说明描述当前 schema；外部消费者应只读、容忍新增状态，并随所使用的 Social2MD 版本检查 schema 变更。Social2MD 会负责状态迁移，外部程序不要自行修改表结构。

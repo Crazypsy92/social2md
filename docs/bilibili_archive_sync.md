@@ -18,7 +18,7 @@
 
 Bilibili 主页任务以 SQLite 状态库中的 `(platform, content_id)` 作为唯一键；`content_id` 是作品 BV 号，分 P 分开记录。`COMPLETED` 条目会检查 Markdown 有效性；启用 `--keep-source` 时也要求对应源视频存在。`FAILED` 条目若源视频仍在会复用视频重试；`REVIEW_REQUIRED` 默认跳过，显式使用 `--retry-review` 才重试。
 
-GitHub 上的归档文档和 ZIP 不能单独让新云端环境判断哪些任务已处理。跨环境续跑需要持久化 SQLite 状态库，以及其引用的 Markdown 和源视频。其他软件的 SQLite 依赖、查询示例和处理规则见[状态库集成说明](state_db_integration.md)。
+GitHub 上的归档文档和 ZIP 不能单独让旧版程序判断哪些任务已处理。当前仓库同时保存 SQLite 状态快照和 `state/archive_index.json` 归档索引；新环境从仓库根运行时，各平台 runner 会按 `platform + content_id` 查索引，校验仓库相对 Markdown 的哈希后跳过已完成作品。状态库、查询示例和离线重建索引的规则见[状态库集成说明](state_db_integration.md)。
 
 
 幻灵Kuri 的处理清单为 [`processed_items.json`](archives/bilibili/幻灵Kuri/processed_items.json)。其他软件按 `(platform, content_id)` 去重，仅将 `COMPLETED` 识别为已处理；清单包含 9 条筛选结果及各自状态：9 条全部完成。

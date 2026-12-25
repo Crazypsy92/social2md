@@ -9,6 +9,7 @@ import time
 from datetime import date
 from pathlib import Path
 
+from .archive import is_archived_completed
 from . import image_ocr
 from .filelock import lock_exclusive
 from .state import TaskState
@@ -116,6 +117,7 @@ def _run_items(args, state, guard, out_dir: Path, export_dir: Path, label: str, 
     from .cli import _safe_name, export_markdown_checkpoint, is_valid_markdown
 
     adapter = XiaohongshuAdapter(cookie=cookie)
+    project_root = Path(__file__).resolve().parents[1]
     processed = 0
     seen: set[str] = set()
     state.set_meta("scan_complete", "0")
@@ -151,6 +153,11 @@ def _run_items(args, state, guard, out_dir: Path, export_dir: Path, label: str, 
 
             state.set_cursor(index)
             state.set_meta("last_content_id", content_id)
+            if not args.force and is_archived_completed(
+                project_root, "xiaohongshu", content_id
+            ):
+                processed += 1
+                continue
             record = state.get_work(content_id, platform="xiaohongshu")
             if record and not args.force:
                 if (
