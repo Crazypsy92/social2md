@@ -1,16 +1,5 @@
 {
   "baseline_main": "a8554f73389e6f31f86d206d1719874882dd84d1",
-  "new_completed_outputs": {
-    "count": 203,
-    "by_blogger": {
-      "斌的深情": 3,
-      "朝阳不吐不快": 129,
-      "爱看戏的柏拉图": 52,
-      "范不慌": 2,
-      "这蜘蛛也太乐观了吧": 17
-    },
-    "untracked_not_in_index": []
-  },
   "state_snapshots": {
     "staged_sqlite_files": 157,
     "new_sqlite_files": 142,
@@ -29,8 +18,8 @@
     "bytes": 1700550
   },
   "outputs": {
-    "total_files_staged": 3711,
-    "total_bytes_staged": 98808829
+    "total_files_staged": 3713,
+    "total_bytes_staged": 98895688
   },
   "new_output_files": [
     "output/斌的深情/2026-12-07/7346530508387454262_对等的关系不持久_#慕强_#关系.md",
@@ -62,6 +51,7 @@
     "output/朝阳不吐不快/vlog_复刻搏击俱乐部发型全过程_BV1RwAgzkEaV.md",
     "output/朝阳不吐不快/一个视频看完薄肌理论和教主邵艾伦_BV1fSJk6qEZS.md",
     "output/朝阳不吐不快/一个视频讲完DeepseekSuperAgent_BV1bJ4P6FEC5.md",
+    "output/朝阳不吐不快/万字解析_巴菲特到底是怎么赚钱的_BV1QSCzzWE3x.md",
     "output/朝阳不吐不快/不吐不快_AI基本上能够实现教育平权_BV1R3rGBZE1i.md",
     "output/朝阳不吐不快/不吐不快_为什么美国绝无可能斩杀丁胖子金牌讲师_BV1P8BvBPEBH.md",
     "output/朝阳不吐不快/不吐不快_快手被黑灰产攻击直播事件早有预兆_听听我的经历_BV1Y2BgBLEnr.md",
@@ -91,6 +81,7 @@
     "output/朝阳不吐不快/宁波银行全面投资分析_BV1YdWM63EXB.md",
     "output/朝阳不吐不快/工业富联全网最全面解析_BV1Cj14zLEdG.md",
     "output/朝阳不吐不快/巨星农牧公司投资全分析_B站版_BV1Ycxx6ZEma.md",
+    "output/朝阳不吐不快/巴菲特最新访谈_现在美股估值太贵_我持有3500亿现金_2026年三月访谈_BV16t9jB2EzG.md",
     "output/朝阳不吐不快/张雪峰走后_单位里那些长跑的鳖终于闭嘴了_BV15PXWBpE3b.md",
     "output/朝阳不吐不快/恒生科技是被_字节时间_害死的_BV1RJW26EEm5.md",
     "output/朝阳不吐不快/我和我那大学时代一段失败的婚姻_BV1NnTY6WEUf.md",
@@ -236,5 +227,21 @@
     "output/这蜘蛛也太乐观了吧/2026-12-06/7502051264734465332_最高级的哄人_是让ta觉得_你被完整地看见了__#情感_#恋爱_#亲密关系_#恋爱技巧_#.md",
     "output/这蜘蛛也太乐观了吧/2026-12-06/7525048302958923068_本期q_a___1_沟通不是_说服____2_复合后的_爱_是什么__3_关于恋爱中的_不.md",
     "output/这蜘蛛也太乐观了吧/2026-12-06/7587418540605656369_爱的价值_不该由被爱者定价__#亲密关系_#恋爱_#情感.md"
-  ]
+  ],
+  "new_archived_outputs": {
+    "count": 205,
+    "completed_and_indexed": 203,
+    "review_required_archived_not_indexed": 2,
+    "by_blogger": {
+      "斌的深情": 3,
+      "朝阳不吐不快": 131,
+      "爱看戏的柏拉图": 52,
+      "范不慌": 2,
+      "这蜘蛛也太乐观了吧": 17
+    },
+    "outputs_not_in_archive_index": [
+      "output/朝阳不吐不快/万字解析_巴菲特到底是怎么赚钱的_BV1QSCzzWE3x.md",
+      "output/朝阳不吐不快/巴菲特最新访谈_现在美股估值太贵_我持有3500亿现金_2026年三月访谈_BV16t9jB2EzG.md"
+    ]
+  }
 }
